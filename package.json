@@ -1,0 +1,13 @@
+{
+  "name": "insurance-api-vulnerable",
+  "version": "1.0.0",
+  "description": "Intentionally vulnerable insurance API for local security testing and dissertation work",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
