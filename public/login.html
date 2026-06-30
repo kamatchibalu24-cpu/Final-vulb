@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - InsureFlow</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+      .container { background: white; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); width: 100%; max-width: 400px; padding: 40px; }
+      .logo { text-align: center; font-size: 32px; font-weight: bold; color: #0369a1; margin-bottom: 32px; }
+      h1 { font-size: 24px; margin-bottom: 8px; color: #0f172a; }
+      .subtitle { color: #64748b; margin-bottom: 24px; }
+      .form-group { margin-bottom: 16px; }
+      label { display: block; font-weight: 500; margin-bottom: 6px; color: #0f172a; }
+      input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+      input:focus { outline: none; border-color: #0369a1; box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.1); }
+      .btn { width: 100%; padding: 12px; background: #0369a1; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 24px; transition: background 0.3s; }
+      .btn:hover { background: #0284c7; }
+      .footer-link { text-align: center; margin-top: 16px; color: #64748b; }
+      .footer-link a { color: #0369a1; text-decoration: none; }
+      .error { color: #dc2626; font-size: 14px; margin-top: 4px; }
+      .tab-menu { display: flex; gap: 10px; justify-content: center; margin-bottom: 24px; }
+      .tab-menu button { flex: 1; padding: 12px 0; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; color: #0f172a; cursor: pointer; font-weight: 600; }
+      .tab-menu button.active { background: #0369a1; color: white; border-color: #0369a1; }
+      .tab-panel { display: none; }
+      .tab-panel.active { display: block; }
+      .small-link { display: block; text-align: right; margin-top: 10px; color: #64748b; font-size: 14px; }
+      .small-link a { color: #0369a1; text-decoration: none; }
+      .output-box { margin-top: 16px; padding: 12px; background: #f8fafc; border-radius: 10px; border: 1px solid #cbd5e1; font-family: monospace; white-space: pre-wrap; word-break: break-word; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="logo">🛡️ InsureFlow</div>
+      <div class="tab-menu">
+        <button type="button" id="tabLogin" class="active">Sign In</button>
+        <button type="button" id="tabForgot">Forgot Password</button>
+      </div>
+
+      <div id="loginPanel" class="tab-panel active">
+        <h1>Welcome Back</h1>
+        <p class="subtitle">Sign in to your account</p>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="john.doe" required />
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Enter your password" required />
+          </div>
+          <button type="submit" class="btn">Sign In</button>
+          <div id="error" class="error"></div>
+        </form>
+        <p class="footer-link">Don't have an account? <a href="/register">Create one</a></p>
+      </div>
+
+      <div id="forgotPanel" class="tab-panel">
+        <h1>Forgot Password</h1>
+        <p class="subtitle">Reset your password with your account email.</p>
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input type="email" id="email" placeholder="you@example.com" required />
+        </div>
+        <button id="forgotBtn" class="btn">Send Reset Link</button>
+        <div id="forgotError" class="error"></div>
+        <div id="forgotOutput" class="output-box" style="display:none;"></div>
+      </div>
+    </div>
+
+    <script>
+      const tabLogin = document.getElementById('tabLogin');
+      const tabForgot = document.getElementById('tabForgot');
+      const loginPanel = document.getElementById('loginPanel');
+      const forgotPanel = document.getElementById('forgotPanel');
+
+      function setActiveTab(tab) {
+        tabLogin.classList.toggle('active', tab === 'login');
+        tabForgot.classList.toggle('active', tab === 'forgot');
+        loginPanel.classList.toggle('active', tab === 'login');
+        forgotPanel.classList.toggle('active', tab === 'forgot');
+      }
+
+      tabLogin.addEventListener('click', () => setActiveTab('login'));
+      tabForgot.addEventListener('click', () => setActiveTab('forgot'));
+
+      document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const errorDiv = document.getElementById('error');
+        errorDiv.textContent = '';
+
+        try {
+          const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+
+          const data = await response.json();
+
+          if (response.ok) {
+            localStorage.setItem('mfaToken', data.mfaToken);
+            localStorage.setItem('user', JSON.stringify(data.user));
+            window.location.href = '/mfa';
+          } else {
+            errorDiv.textContent = data.message || 'Login failed';
+          }
+        } catch (err) {
+          errorDiv.textContent = 'An error occurred. Please try again.';
+        }
+      });
+
+      document.getElementById('forgotBtn').addEventListener('click', async () => {
+        const email = document.getElementById('email').value;
+        const errorDiv = document.getElementById('forgotError');
+        const outputBox = document.getElementById('forgotOutput');
+        errorDiv.textContent = '';
+        outputBox.style.display = 'none';
+
+        if (!email) {
+          errorDiv.textContent = 'Please enter your email address.';
+          return;
+        }
+
+        try {
+          const response = await fetch('/api/forgot-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+          });
+          const data = await response.json();
+          outputBox.textContent = JSON.stringify(data, null, 2);
+          outputBox.style.display = 'block';
+        } catch (err) {
+          errorDiv.textContent = 'Unable to send reset request. Please try again.';
+        }
+      });
+    </script>
+  </body>
+</html>

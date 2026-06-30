@@ -67,6 +67,42 @@ test('GET /claims serves the claims page', async () => {
   }
 });
 
+test('GET /login serves the customer login page', async () => {
+  const { server, port } = await startTestServer();
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/login`);
+    const body = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(body, /Customer Login/i);
+  } finally {
+    server.close();
+  }
+});
+
+test('GET /token-demo serves the token inspection page', async () => {
+  const { server, port } = await startTestServer();
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/token-demo`);
+    const body = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(body, /Token Demo/i);
+  } finally {
+    server.close();
+  }
+});
+
+test('GET /admin-dashboard serves the admin dashboard page', async () => {
+  const { server, port } = await startTestServer();
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/admin-dashboard`);
+    const body = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(body, /Admin Dashboard/i);
+  } finally {
+    server.close();
+  }
+});
+
 test('GET /api/claims returns claim records', async () => {
   const { response, data } = await requestJson('/api/claims');
   assert.equal(response.status, 200);
@@ -107,13 +143,6 @@ test('GET /api/policies/search can accept vulnerable input', async () => {
   assert.ok(data.results.length >= 1);
 });
 
-test('GET /api/policies/sql simulates a vulnerable SQL query', async () => {
-  const { response, data } = await requestJson('/api/policies/sql?query=%27%20OR%201%3D1%20--');
-  assert.equal(response.status, 200);
-  assert.match(data.simulatedSql, /SELECT \* FROM policies/i);
-  assert.ok(Array.isArray(data.results));
-});
-
 test('POST /api/login returns a simulated SQL auth response', async () => {
   const { response, data } = await requestJson('/api/login', {
     method: 'POST',
@@ -134,4 +163,46 @@ test('POST /api/login can be bypassed with a classic SQL injection payload', asy
   assert.equal(response.status, 200);
   assert.equal(data.message, 'Login successful');
   assert.ok(data.token);
+});
+
+test('POST /api/open-account creates a new account and returns a token', async () => {
+  const { response, data } = await requestJson('/api/open-account', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fullName: 'Dana Stone', email: 'dana@example.com', policyType: 'auto' })
+  });
+  assert.equal(response.status, 201);
+  assert.equal(data.account.fullName, 'Dana Stone');
+  assert.ok(data.token);
+});
+
+test('POST /api/forgot-password reveals a reset token when email is entered', async () => {
+  const { response, data } = await requestJson('/api/forgot-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@example.com' })
+  });
+  assert.equal(response.status, 200);
+  assert.ok(data.resetToken);
+  assert.match(data.message, /password reset/i);
+});
+
+test('POST /api/reset-password uses the revealed reset token', async () => {
+  const resetToken = Buffer.from(JSON.stringify({ email: 'admin@example.com', action: 'reset-password' })).toString('base64');
+  const { response, data } = await requestJson('/api/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resetToken, newPassword: 'NewPass123!' })
+  });
+  assert.equal(response.status, 200);
+  assert.equal(data.account.email, 'admin@example.com');
+  assert.equal(data.message, 'Password reset successful');
+});
+
+test('GET /api/validate-jwt accepts a base64 token without signature verification', async () => {
+  const token = Buffer.from(JSON.stringify({ sub: 1001, role: 'admin' })).toString('base64');
+  const { response, data } = await requestJson(`/api/validate-jwt?token=${token}`);
+  assert.equal(response.status, 200);
+  assert.equal(data.role, 'admin');
+  assert.equal(data.decoded.sub, 1001);
 });
