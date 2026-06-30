@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Insurance Dashboard</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      a { color: inherit; text-decoration: none; }
+      .page { width: min(100%, 1240px); margin: 0 auto; padding: 24px; }
+      .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 32px; }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1rem; }
+      .brand-icon { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: #2563eb; color: white; font-weight: 700; }
+      .nav-links { display: flex; gap: 18px; flex-wrap: wrap; color: #475569; }
+      .nav-links a:hover { color: #0f172a; }
+      .button { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 12px 18px; font-weight: 600; border: none; cursor: pointer; }
+      .button.primary { background: #2563eb; color: white; }
+      .button.secondary { background: white; color: #0f172a; border: 1px solid #cbd5e1; }
+      .hero { display: grid; gap: 24px; margin-bottom: 32px; }
+      .hero h1 { margin: 0; font-size: clamp(2.75rem, 5vw, 4.5rem); line-height: 0.95; letter-spacing: -0.04em; }
+      .hero p { margin: 24px 0 0; max-width: 700px; font-size: 1.05rem; line-height: 1.8; color: #475569; }
+      .section-grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 24px; }
+      .card { background: white; border-radius: 28px; padding: 28px; box-shadow: 0 32px 80px rgba(15, 23, 42, 0.08); }
+      .subhead { color: #94a3b8; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px; }
+      .status-pill { display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: 0.95rem; }
+      .input-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 18px; }
+      .input-grid input { width: 100%; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px 14px; font-size: 1rem; }
+      .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+      .panel pre { background: #0f172a; color: #f8fafc; border-radius: 18px; padding: 22px; overflow-x: auto; margin: 0; }
+      @media (max-width: 780px) { .nav-links { justify-content: flex-start; } }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-icon">V</span>
+          <span>VulnInsure</span>
+        </div>
+        <nav class="nav-links">
+          <a href="/">Home</a>
+          <a href="/claims">Claims</a>
+          <a href="/profile">Profile</a>
+          <a href="/admin">Admin</a>
+        </nav>
+        <div class="cta-group">
+          <a class="button secondary" href="/profile">Sign In</a>
+          <a class="button primary" href="/claims">Open Account</a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <p class="subhead">Policy management</p>
+          <h1>Manage insurance policies with vulnerable API actions.</h1>
+          <p>Use this dashboard to create, update, and patch policy records directly from the browser, then test injections and logic flaws in a real-like insurance portal.</p>
+        </div>
+        <div class="card">
+          <div class="status-pill">Insurance Portal</div>
+          <h2 style="margin-top:16px;">Auto, home, and life policy support</h2>
+          <p style="margin-top:14px; color:#cbd5e1;">Designed as a lab environment for application security testing, including auth bypass, endpoint manipulation, and API misuse.</p>
+        </div>
+      </section>
+
+      <div class="section-grid">
+        <div class="card">
+          <h3>Current policies</h3>
+          <pre id="policyOutput">Loading policies...</pre>
+        </div>
+        <div class="card">
+          <h3>Quick policy actions</h3>
+          <div class="input-grid">
+            <input id="policyCustomer" placeholder="Customer name" value="New Customer" />
+            <input id="policyType" placeholder="Policy type" value="auto" />
+            <input id="policyPremium" placeholder="Premium" value="650" />
+            <input id="policyStatus" placeholder="Status" value="active" />
+            <input id="policyId" placeholder="Policy ID for update" value="1" />
+            <input id="policyPatchStatus" placeholder="Patch status value" value="suspended" />
+          </div>
+          <div class="form-actions">
+            <button class="button primary" id="createPolicy">Create Policy</button>
+            <button class="button secondary" id="updatePolicy">Update Policy</button>
+            <button class="button secondary" id="patchPolicy">Patch Policy</button>
+          </div>
+          <pre id="actionOutput">Action results will appear here.</pre>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const policyOutput = document.getElementById('policyOutput');
+      const actionOutput = document.getElementById('actionOutput');
+      const loadPolicies = async () => {
+        const response = await fetch('/api/policies');
+        const data = await response.json();
+        policyOutput.textContent = JSON.stringify(data, null, 2);
+      };
+
+      const postData = async (path, body) => {
+        const response = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+        actionOutput.textContent = JSON.stringify({ status: response.status, data }, null, 2);
+        await loadPolicies();
+      };
+
+      const putData = async (path, body) => {
+        const response = await fetch(path, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+        actionOutput.textContent = JSON.stringify({ status: response.status, data }, null, 2);
+        await loadPolicies();
+      };
+
+      const patchData = async (path, body) => {
+        const response = await fetch(path, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+        actionOutput.textContent = JSON.stringify({ status: response.status, data }, null, 2);
+        await loadPolicies();
+      };
+
+      document.getElementById('createPolicy').addEventListener('click', () => {
+        postData('/api/policies', {
+          customer: document.getElementById('policyCustomer').value,
+          type: document.getElementById('policyType').value,
+          premium: document.getElementById('policyPremium').value,
+          status: document.getElementById('policyStatus').value
+        });
+      });
+
+      document.getElementById('updatePolicy').addEventListener('click', () => {
+        const id = document.getElementById('policyId').value;
+        putData(`/api/policies/${encodeURIComponent(id)}`, {
+          customer: document.getElementById('policyCustomer').value,
+          type: document.getElementById('policyType').value,
+          premium: document.getElementById('policyPremium').value,
+          status: document.getElementById('policyStatus').value
+        });
+      });
+
+      document.getElementById('patchPolicy').addEventListener('click', () => {
+        const id = document.getElementById('policyId').value;
+        patchData(`/api/policies/${encodeURIComponent(id)}`, {
+          status: document.getElementById('policyPatchStatus').value
+        });
+      });
+
+      loadPolicies();
+    </script>
+  </body>
+</html>

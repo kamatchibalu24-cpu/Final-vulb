@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Claims Center</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      a { color: inherit; text-decoration: none; }
+      .page { width: min(100%, 1240px); margin: 0 auto; padding: 24px; }
+      .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 32px; }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1rem; }
+      .brand-icon { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: #2563eb; color: white; font-weight: 700; }
+      .nav-links { display: flex; gap: 18px; flex-wrap: wrap; color: #475569; }
+      .nav-links a:hover { color: #0f172a; }
+      .button { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; padding: 12px 18px; font-weight: 600; border: none; cursor: pointer; }
+      .button.primary { background: #2563eb; color: white; }
+      .button.secondary { background: white; color: #0f172a; border: 1px solid #cbd5e1; }
+      .section { display: grid; gap: 24px; margin-bottom: 24px; }
+      .card { background: white; border-radius: 28px; padding: 28px; box-shadow: 0 32px 80px rgba(15, 23, 42, 0.08); }
+      .subhead { color: #94a3b8; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px; }
+      .input-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+      .input-grid input { width: 100%; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px 14px; font-size: 1rem; }
+      .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+      input, button { font: inherit; }
+      button { border-radius: 14px; padding: 12px 18px; font-weight: 600; }
+      .panel pre { background: #0f172a; color: #f8fafc; border-radius: 18px; padding: 22px; overflow-x: auto; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-icon">V</span>
+          <span>VulnInsure</span>
+        </div>
+        <nav class="nav-links">
+          <a href="/">Home</a>
+          <a href="/dashboard">Dashboard</a>
+          <a href="/profile">Profile</a>
+          <a href="/admin">Admin</a>
+        </nav>
+        <div class="cta-group">
+          <a class="button secondary" href="/profile">Sign In</a>
+          <a class="button primary" href="/dashboard">Portal</a>
+        </div>
+      </header>
+
+      <section class="section">
+        <div class="card">
+          <p class="subhead">Claims Center</p>
+          <h1>File insurance claims and test vulnerable POST behavior.</h1>
+          <p>Submit new claim requests and inspect the existing claim records. This page is built to demonstrate insecure API handling and injection opportunities in an insurance-focused portal.</p>
+        </div>
+
+        <div class="card">
+          <h2>New Claim</h2>
+          <div class="input-grid">
+            <input id="policyId" placeholder="Policy ID" value="1" />
+            <input id="claimType" placeholder="Claim type" value="Theft" />
+            <input id="amount" placeholder="Amount" value="1200" />
+          </div>
+          <div class="form-actions">
+            <button class="button primary" id="submitClaim">Create Claim</button>
+            <button class="button secondary" id="refreshClaims">Refresh Claims</button>
+          </div>
+          <div class="panel">
+            <pre id="claimOutput">Claim response will appear here.</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Existing Claims</h2>
+          <div class="panel">
+            <pre id="claimsOutput">Loading claims...</pre>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const claimOutput = document.getElementById('claimOutput');
+      const claimsOutput = document.getElementById('claimsOutput');
+      const loadClaims = async () => {
+        const response = await fetch('/api/claims');
+        const claims = await response.json();
+        claimsOutput.textContent = JSON.stringify(claims, null, 2);
+      };
+
+      document.getElementById('submitClaim').addEventListener('click', async () => {
+        const body = {
+          policyId: document.getElementById('policyId').value,
+          claimType: document.getElementById('claimType').value,
+          amount: document.getElementById('amount').value
+        };
+        const response = await fetch('/api/claims', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        claimOutput.textContent = JSON.stringify(await response.json(), null, 2);
+        await loadClaims();
+      });
+
+      document.getElementById('refreshClaims').addEventListener('click', loadClaims);
+      loadClaims();
+    </script>
+  </body>
+</html>

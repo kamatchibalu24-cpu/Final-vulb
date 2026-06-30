@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+      .container { max-width: 960px; margin: 0 auto; padding: 24px 20px 48px; }
+      .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,.06); margin-bottom: 18px; }
+      pre { background: #0f172a; color: #f8fafc; padding: 12px; border-radius: 8px; overflow-x: auto; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Admin Panel</h1>
+        <p>Internal operations and system configuration.</p>
+        <a href="/">Back to Home</a>
+      </div>
+      <div class="card">
+        <h2>System Secrets</h2>
+        <pre id="secretOutput">Loading secrets...</pre>
+      </div>
+    </div>
+    <script>
+      fetch('/api/admin').then(r => r.json()).then(data => {
+        document.getElementById('secretOutput').textContent = JSON.stringify(data, null, 2);
+      });
+    </script>
+  </body>
+</html>

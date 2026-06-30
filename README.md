@@ -1,11 +1,13 @@
-# Vulnerable Insurance API Lab
+# Northstar Insurance Vulnerable Lab
 
-This project is an intentionally insecure Node.js/Express API for local security testing, Burp Suite exercises, and dissertation work.
+This repository contains an intentionally vulnerable insurance web application for education, authorized security testing, and demonstrations.
 
-Important:
-- Run it only on localhost.
-- Do not expose it publicly.
-- Use it for educational and authorized testing only.
+## Features
+- Landing page and customer portal experience
+- Dashboard, claims, profile, and admin pages
+- Vulnerable policy and claims APIs
+- SQL injection simulation for login and searching
+- Command injection demo and exposed admin secrets
 
 ## Run locally
 
@@ -17,18 +19,41 @@ npm start
 
 Then open:
 - http://localhost:3000/
-- http://localhost:3000/api/policies
-- http://localhost:3000/api/search?term=<anything>
-- http://localhost:3000/api/admin
-- http://localhost:3000/api/exec?cmd=whoami
+- http://localhost:3000/dashboard
+- http://localhost:3000/claims
+- http://localhost:3000/admin
 
-## What to test
+## GitHub deployment
 
-- Reflected XSS via /api/search?term=<script>alert(1)</script>
-- Access to sensitive information via /api/admin
-- Command injection via /api/exec?cmd=whoami
-- Burp Suite interception on POST /api/login
+```bash
+git init
+git add .
+git commit -m "Initial vulnerable insurance lab"
+git branch -M main
+git remote add origin <your-repo-url>
+git push -u origin main
+```
 
-## Suggested next step for cloud
+## Host on Kali / physical server
 
-Once you finish local testing, you can deploy the same app to Azure App Service or Docker later.
+Install Node.js and run the app as a service or with a screen/tmux session:
+
+```bash
+sudo apt update
+sudo apt install -y nodejs npm
+cd /path/to/app
+npm install
+npm start
+```
+
+## Host on Azure or AWS
+
+Use a Linux VM, App Service, or EC2 with Node.js installed. For a simple deployment:
+1. Upload the repository to the machine
+2. Install Node.js
+3. Run `npm install`
+4. Start the app with `npm start`
+
+## Important
+- Use only on localhost or in isolated lab environments.
+- Do not expose this app publicly without proper authorization.

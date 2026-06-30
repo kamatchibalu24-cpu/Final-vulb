@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Insurance Lab</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: #0f172a;
+        color: #f8fafc;
+      }
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+      .card {
+        background: #111827;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+      code, pre {
+        background: #020617;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      pre {
+        padding: 12px;
+        overflow-x: auto;
+      }
+      button, input, textarea, select {
+        font: inherit;
+        padding: 8px 10px;
+        margin-top: 6px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+      }
+      button {
+        background: #2563eb;
+        color: white;
+        cursor: pointer;
+      }
+      .row {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+      a {
+        color: #93c5fd;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Insurance Lab</h1>
+        <p>This page is a simple front end for a deliberately vulnerable insurance API used for local security testing.</p>
+        <p>Use it only on localhost and never expose it to the public internet.</p>
+      </div>
+
+      <div class="card">
+        <h2>Quick API Links</h2>
+        <ul>
+          <li><a href="/api/health">GET /api/health</a></li>
+          <li><a href="/api/policies">GET /api/policies</a></li>
+          <li><a href="/api/policies/search?query=alice">GET /api/policies/search?query=alice</a></li>
+          <li><a href="/api/admin">GET /api/admin</a></li>
+          <li><a href="/api/exec?cmd=whoami">GET /api/exec?cmd=whoami</a></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Create a Policy</h2>
+        <form id="createForm">
+          <div class="row">
+            <div>
+              <label>Customer</label><br />
+              <input id="customer" name="customer" value="Dana Stone" />
+            </div>
+            <div>
+              <label>Type</label><br />
+              <input id="type" name="type" value="auto" />
+            </div>
+            <div>
+              <label>Premium</label><br />
+              <input id="premium" name="premium" value="650" />
+            </div>
+            <div>
+              <label>Status</label><br />
+              <input id="status" name="status" value="active" />
+            </div>
+          </div>
+          <button type="submit">Create Policy</button>
+        </form>
+        <pre id="createOutput">Response will appear here.</pre>
+      </div>
+
+      <div class="card">
+        <h2>Search Policies</h2>
+        <input id="searchQuery" value="alice" />
+        <button id="searchButton">Search</button>
+        <pre id="searchOutput">Search results will appear here.</pre>
+      </div>
+
+      <div class="card">
+        <h2>SQL Injection Demo</h2>
+        <p>Try payloads such as <code>' OR 1=1 --</code> or <code>alice' OR '1'='1</code>.</p>
+        <input id="sqlQuery" value="' OR 1=1 --" />
+        <button id="sqlButton">Run vulnerable query</button>
+        <pre id="sqlOutput">SQL demo output will appear here.</pre>
+      </div>
+
+      <div class="card">
+        <h2>Login Demo</h2>
+        <form id="loginForm">
+          <div class="row">
+            <div>
+              <label>Username</label><br />
+              <input id="loginUser" name="username" value="admin" />
+            </div>
+            <div>
+              <label>Password</label><br />
+              <input id="loginPass" name="password" value="password" />
+            </div>
+          </div>
+          <button type="submit">Try login</button>
+        </form>
+        <pre id="loginOutput">Login response will appear here.</pre>
+      </div>
+    </div>
+
+    <script>
+      const createForm = document.getElementById('createForm');
+      const createOutput = document.getElementById('createOutput');
+      const searchButton = document.getElementById('searchButton');
+      const searchOutput = document.getElementById('searchOutput');
+      const sqlButton = document.getElementById('sqlButton');
+      const sqlOutput = document.getElementById('sqlOutput');
+      const loginForm = document.getElementById('loginForm');
+      const loginOutput = document.getElementById('loginOutput');
+
+      createForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const body = {
+          customer: document.getElementById('customer').value,
+          type: document.getElementById('type').value,
+          premium: document.getElementById('premium').value,
+          status: document.getElementById('status').value
+        };
+
+        const response = await fetch('/api/policies', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        createOutput.textContent = JSON.stringify(await response.json(), null, 2);
+      });
+
+      searchButton.addEventListener('click', async () => {
+        const query = document.getElementById('searchQuery').value;
+        const response = await fetch(`/api/policies/search?query=${encodeURIComponent(query)}`);
+        searchOutput.textContent = JSON.stringify(await response.json(), null, 2);
+      });
+
+      sqlButton.addEventListener('click', async () => {
+        const query = document.getElementById('sqlQuery').value;
+        const response = await fetch(`/api/policies/sql?query=${encodeURIComponent(query)}`);
+        sqlOutput.textContent = JSON.stringify(await response.json(), null, 2);
+      });
+
+      loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const body = {
+          username: document.getElementById('loginUser').value,
+          password: document.getElementById('loginPass').value
+        };
+
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        loginOutput.textContent = JSON.stringify(await response.json(), null, 2);
+      });
+    </script>
+  </body>
+</html>
